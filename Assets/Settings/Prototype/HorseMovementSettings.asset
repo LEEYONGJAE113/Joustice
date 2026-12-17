@@ -13,4 +13,9 @@ MonoBehaviour:
   m_Name: HorseMovementSettings
   m_EditorClassIdentifier: Assembly-CSharp::Joustice.Prototype.HorseMovementSettings
   walkSpeed: 3
+  maxSpeed: 16
+  acceleration: 4
+  slowDeceleration: 12.3
+  fastDeceleration: 0.8
   slowTurnSpeed: 540
+  fastTurnSpeed: 60
