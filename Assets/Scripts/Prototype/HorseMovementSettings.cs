@@ -30,5 +30,27 @@ namespace Joustice.Prototype
 
         [Tooltip("최대 속도일 때 1초에 최대 몇 도까지 돌 수 있는지 (°/초). 작을수록 크게 돌아요.")]
         [Min(0f)] public float fastTurnSpeed = 60f;
+
+        [Header("스태미나")]
+        [Tooltip("스태미나 최대치")]
+        [Min(1f)] public float maxStamina = 100f;
+
+        [Tooltip("가속하는 동안 1초에 줄어드는 스태미나. 최대 속도에서 계속 달려도 줄어요.")]
+        [Min(0f)] public float staminaDrain = 20f;
+
+        [Tooltip("가속을 새로 시작하려면 필요한 최소 스태미나. 이미 달리는 중이면 0까지 계속 달릴 수 있어요.")]
+        [Min(0f)] public float staminaToStartAccelerating = 20f;
+
+        [Tooltip("스태미나가 0이 되면 지쳐서, 가속도 회복도 못 하는 시간 (초)")]
+        [Min(0f)] public float exhaustedDuration = 1f;
+
+        [Tooltip("회복을 막 시작했을 때 1초에 회복되는 스태미나")]
+        [Min(0f)] public float regenStartRate = 20f;
+
+        [Tooltip("회복이 가장 빨라졌을 때 1초에 회복되는 스태미나")]
+        [Min(0f)] public float regenMaxRate = 80f;
+
+        [Tooltip("회복 속도가 시작 값에서 최대 값까지 빨라지는 데 걸리는 시간 (초)")]
+        [Min(0.01f)] public float regenRampTime = 1f;
     }
 }

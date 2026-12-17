@@ -3,12 +3,12 @@ using UnityEngine;
 namespace Joustice.Prototype
 {
     /// <summary>
-    /// 입력 담당(PlayerInputReader)에게서 입력 데이터를 받아 말을 움직여요. (현재 단계: 걷기, 가속, 부드러운 회전)
+    /// 입력 담당(PlayerInputReader)에게서 입력 데이터를 받아 말을 움직여요. (현재 단계: 걷기, 가속, 스태미나, 부드러운 회전)
     /// 이 스크립트는 Input System을 직접 모르고, 입력 데이터만 봐요.
     /// 방향은 화면 기준이에요. 위 입력이면 화면 위쪽을 향해 원을 그리며 돌아요.
     /// Rigidbody 설정(Inspector): Constraints = Freeze Position Y + Freeze Rotation X/Y/Z, Interpolate = Interpolate
     /// </summary>
-    [RequireComponent(typeof(Rigidbody))]
+    [RequireComponent(typeof(Rigidbody), typeof(HorseStamina))]
     public sealed class HorseMovement : MonoBehaviour
     {
         [Tooltip("이동 수치 설정 파일")]
@@ -22,6 +22,9 @@ namespace Joustice.Prototype
 
         Rigidbody body;
 
+        // 같은 오브젝트에 붙은 스태미나. 가속해도 되는지 매 틱 물어봐요.
+        HorseStamina stamina;
+
         // 화면 방향 기준으로 쓸 카메라. Awake에서 한 번 정해요.
         Transform cam;
 
@@ -34,6 +37,7 @@ namespace Joustice.Prototype
         void Awake()
         {
             body = GetComponent<Rigidbody>();
+            stamina = GetComponent<HorseStamina>();
 
             // Inspector에 지정한 카메라가 있으면 그걸, 없으면 Main Camera를 써요.
             if (viewCamera != null)
@@ -56,6 +60,16 @@ namespace Joustice.Prototype
                 Debug.LogError($"'{name}'의 HorseMovement가 카메라를 찾지 못했어요. View Camera를 지정하거나, 카메라 태그를 MainCamera로 설정해 주세요.", this);
                 enabled = false;
             }
+            else if (stamina == null)
+            {
+                Debug.LogError($"'{name}'에 HorseStamina 컴포넌트가 없어요. Add Component로 붙여 주세요.", this);
+                enabled = false;
+            }
+            else
+            {
+                // 모두 연결돼 있으면 스태미나에 같은 설정 파일을 넘겨주고 가득 채워요.
+                stamina.Init(settings);
+            }
         }
 
         void FixedUpdate()
@@ -72,6 +86,11 @@ namespace Joustice.Prototype
             float speedRatio = Mathf.InverseLerp(settings.walkSpeed, settings.maxSpeed, currentSpeed);
             // 감속: 걷기 속도 이하에서 가장 세고(slowDeceleration), 빠를수록 약해요(fastDeceleration). 그 사이는 속도에 비례해요.
             float deceleration = Mathf.Lerp(settings.slowDeceleration, settings.fastDeceleration, speedRatio);
+
+            // 가속하고 싶은지: 방향키와 스페이스를 같이 눌러야 해요. (스페이스만 누르면 가속 안 함)
+            bool wantsToAccelerate = input.IsAccelerateHeld && targetDirection != Vector3.zero;
+            // 스태미나에게 이번 틱에 실제로 가속해도 되는지 물어봐요. (한 틱에 한 번만. 가속 안 하는 틱에는 회복돼요)
+            bool isAccelerating = stamina.Tick(wantsToAccelerate, dt);
 
             // body.rotation: 물리의 진짜 방향. (Interpolate 때문에 transform.rotation은 화면용 보정값이에요)
             // 방향키를 안 누르면 이 방향 그대로 가요.
@@ -97,11 +116,11 @@ namespace Joustice.Prototype
                 // 방향키를 누르고 있으면 최소한 걷기 속도는 나와요. (멈춰 있다가 누르면 바로 걷기 시작)
                 currentSpeed = Mathf.Max(currentSpeed, settings.walkSpeed);
 
-                if (input.IsAccelerateHeld)
-                    // 방향키 + 스페이스: 최대 속도까지 점점 빨라져요.
+                if (isAccelerating)
+                    // 방향키 + 스페이스 (스태미나 충분): 최대 속도까지 점점 빨라져요.
                     currentSpeed = Mathf.MoveTowards(currentSpeed, settings.maxSpeed, settings.acceleration * dt);
                 else
-                    // 방향키만: 걷기보다 빠르면 걷기 속도까지 서서히 느려져요.
+                    // 방향키만 (또는 스태미나 부족·지침): 걷기보다 빠르면 걷기 속도까지 서서히 느려져요.
                     currentSpeed = Mathf.MoveTowards(currentSpeed, settings.walkSpeed, deceleration * dt);
             }
 
