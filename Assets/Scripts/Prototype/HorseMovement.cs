@@ -1,12 +1,11 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Joustice.Prototype
 {
     /// <summary>
-    /// Move 액션 입력을 받아 말을 움직여요. (현재 단계: 걷기만)
-    /// 방향은 화면 기준이에요. 위 입력이면 화면 위쪽으로 가요.
-    /// 입력은 이벤트로 받고(누를 때/뗄 때), 실제 이동은 물리 틱(FixedUpdate)에서 해요.
+    /// 입력 담당(PlayerInputReader)에게서 입력 데이터를 받아 말을 움직여요. (현재 단계: 걷기 + 부드러운 회전)
+    /// 이 스크립트는 Input System을 직접 모르고, 입력 데이터만 봐요.
+    /// 방향은 화면 기준이에요. 위 입력이면 화면 위쪽을 향해 원을 그리며 돌아요.
     /// Rigidbody 설정(Inspector): Constraints = Freeze Position Y + Freeze Rotation X/Y/Z, Interpolate = Interpolate
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
@@ -15,25 +14,16 @@ namespace Joustice.Prototype
         [Tooltip("이동 수치 설정 파일")]
         [SerializeField] HorseMovementSettings settings;
 
-        [Tooltip("입력 액션 파일 (JousticeControls)")]
-        [SerializeField] InputActionAsset controls;
+        [Tooltip("입력을 모아주는 입력 담당 컴포넌트")]
+        [SerializeField] PlayerInputReader inputReader;
 
         [Tooltip("화면 기준 방향을 정할 카메라. 비워두면 Main Camera를 써요.")]
         [SerializeField] Transform viewCamera;
 
-        // 입력 액션 파일 안에서 찾을 Move 액션의 경로 (액션 맵 이름/액션 이름)
-        const string MoveActionPath = "Gameplay/Move";
-
         Rigidbody body;
-
-        // controls 파일에서 찾아둔 Move 액션. Awake에서 한 번 찾아요.
-        InputAction moveAction;
 
         // 화면 방향 기준으로 쓸 카메라. Awake에서 한 번 정해요.
         Transform cam;
-
-        // 마지막으로 받은 이동 입력 (화면 기준, x = 좌우, y = 위아래). 입력이 없으면 0이에요.
-        Vector2 moveInput;
 
         void Awake()
         {
@@ -45,23 +35,14 @@ namespace Joustice.Prototype
             else if (Camera.main != null)
                 cam = Camera.main.transform;
 
-            // 파일 안에서 이름으로 Move 액션을 찾아요. 없으면 null이 돼요.
-            if (controls != null)
-                moveAction = controls.FindAction(MoveActionPath);
-
             if (settings == null)
             {
                 Debug.LogError($"'{name}'의 HorseMovement에 설정 파일(HorseMovementSettings)이 연결되지 않았어요.", this);
                 enabled = false;
             }
-            else if (controls == null)
+            else if (inputReader == null)
             {
-                Debug.LogError($"'{name}'의 HorseMovement에 입력 액션 파일(Controls)이 연결되지 않았어요.", this);
-                enabled = false;
-            }
-            else if (moveAction == null)
-            {
-                Debug.LogError($"'{name}'의 HorseMovement가 입력 액션 파일에서 '{MoveActionPath}' 액션을 찾지 못했어요. 액션 맵/액션 이름을 확인해 주세요.", this);
+                Debug.LogError($"'{name}'의 HorseMovement에 입력 담당(PlayerInputReader)이 연결되지 않았어요.", this);
                 enabled = false;
             }
             else if (cam == null)
@@ -71,35 +52,31 @@ namespace Joustice.Prototype
             }
         }
 
-        void OnEnable()
-        {
-            // Awake에서 꺼졌으면 OnEnable이 불리지 않으니, 여기서는 moveAction이 항상 있어요.
-            moveAction.performed += OnMove;
-            moveAction.canceled += OnMove;
-            moveAction.Enable();
-        }
-
-        void OnDisable()
-        {
-            moveAction.performed -= OnMove;
-            moveAction.canceled -= OnMove;
-            moveInput = Vector2.zero;
-        }
-
-        /// <summary>방향 입력이 바뀔 때마다 불려요. 손을 떼면(canceled) 0이 들어와요.</summary>
-        void OnMove(InputAction.CallbackContext context)
-        {
-            moveInput = context.ReadValue<Vector2>();
-        }
-
         void FixedUpdate()
         {
-            Vector3 moveDirection = ScreenToWorld(moveInput);
-            body.linearVelocity = moveDirection * settings.walkSpeed;
+            // 이번 틱의 입력을 한 덩어리로 가져와요. (한 틱에 한 번만)
+            PlayerInputData input = inputReader.ConsumeInput();
 
-            // 임시: 누른 방향으로 즉시 돌아요. 부드러운 원형 회전은 다음 단계에서 넣어요.
-            if (moveDirection != Vector3.zero)
-                body.MoveRotation(Quaternion.LookRotation(moveDirection));
+            // 입력이 가리키는 목표 방향 (화면 기준 → 바닥 위 월드 방향)
+            Vector3 targetDirection = ScreenToWorld(input.Move);
+
+            // 방향키를 떼면 그 자리에 멈춰요. (걷기 단계라 아직 관성 없음)
+            if (targetDirection == Vector3.zero)
+            {
+                body.linearVelocity = Vector3.zero;
+                return;
+            }
+
+            // 목표 방향 쪽으로, 이번 틱에 돌 수 있는 각도만큼만 돌아요.
+            float maxTurnThisTick = settings.slowTurnSpeed * Time.fixedDeltaTime; // 이번 틱에 돌 수 있는 최대 각도(°)
+            Quaternion targetRotation = Quaternion.LookRotation(targetDirection);
+            // body.rotation: 물리의 진짜 방향. (Interpolate 때문에 transform.rotation은 화면용 보정값이에요)
+            Quaternion newRotation = Quaternion.RotateTowards(body.rotation, targetRotation, maxTurnThisTick);
+            body.MoveRotation(newRotation);
+
+            // 말이 바라보는 방향(앞)으로 걸어요. 돌면서 앞으로 가니까 원을 그리게 돼요.
+            // MoveRotation은 다음 물리 계산 때 반영돼서, transform.forward 대신 새 방향으로 직접 계산해요.
+            body.linearVelocity = (newRotation * Vector3.forward) * settings.walkSpeed;
         }
 
         /// <summary>화면 기준 입력을 바닥 위의 월드 방향으로 바꿔요.</summary>
