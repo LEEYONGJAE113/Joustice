@@ -667,8 +667,8 @@ MonoBehaviour:
   Damping: {x: 1, y: 1, z: 1}
   Lookahead:
     Enabled: 1
-    Time: 0.19
-    Smoothing: 5
+    Time: 0.4
+    Smoothing: 2
     IgnoreY: 1
 --- !u!114 &483445387
 MonoBehaviour:
