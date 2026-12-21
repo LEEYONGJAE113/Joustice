@@ -34,6 +34,9 @@ namespace Joustice.Prototype
         /// <summary>지금 속도 (m/s). 바깥에서는 읽기만 할 수 있어요.</summary>
         public float CurrentSpeed => currentSpeed;
 
+        /// <summary>지금 속도가 걷기~최대 속도 중 어디쯤인지 (0 = 걷기 속도 이하, 1 = 최대 속도). 바깥에서는 읽기만 할 수 있어요.</summary>
+        public float SpeedRatio => Mathf.InverseLerp(settings.walkSpeed, settings.maxSpeed, currentSpeed);
+
         void Awake()
         {
             body = GetComponent<Rigidbody>();
