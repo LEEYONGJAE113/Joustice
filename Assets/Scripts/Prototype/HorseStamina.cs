@@ -21,6 +21,9 @@ namespace Joustice.Prototype
         // 지친 상태가 남은 시간 (초). 0보다 크면 지친 상태예요.
         float exhaustedTimeLeft;
 
+        // 회복 쿨타임이 남은 시간 (초). 0보다 크면 아직 회복이 안 돼요. 가속하는 동안 계속 다시 채워져요.
+        float regenDelayLeft;
+
         // 회복을 시작한 뒤 지난 시간 (초). 회복 속도가 점점 빨라지는 데 써요.
         float regenTime;
 
@@ -37,6 +40,7 @@ namespace Joustice.Prototype
             stamina = settings.maxStamina;
             wasAccelerating = false;
             exhaustedTimeLeft = 0f;
+            regenDelayLeft = 0f;
             regenTime = 0f;
         }
 
@@ -54,11 +58,12 @@ namespace Joustice.Prototype
         ///   - 지친 상태 (이때는 회복도 안 돼요)
         ///   - 가속을 원하지 않음 (스페이스나 방향키를 안 누름)
         ///   - 스태미나 부족 (새로 시작하려는데 staminaToStartAccelerating 미만)
-        ///   지친 상태만 아니면, false일 때 스태미나가 회복돼요.
+        ///   지친 상태가 아니고 회복 쿨타임(regenDelay)이 지났으면, false일 때 스태미나가 회복돼요.
         /// </returns>
         public bool Tick(bool wantsToAccelerate, float dt)
         {
             // 1) 지친 상태: 시간이 다 갈 때까지 가속도 회복도 안 돼요.
+            //    회복 쿨타임은 여기서 줄이지 않아요. 그래서 지친 시간이 끝난 뒤부터 쿨타임을 세요.
             if (exhaustedTimeLeft > 0f)
             {
                 exhaustedTimeLeft -= dt;
@@ -69,6 +74,7 @@ namespace Joustice.Prototype
 
             // 2) 가속해도 되는지 정해요.
             //    계속 달리는 중이면 0보다 많기만 하면 되고, 새로 시작하려면 기준(staminaToStartAccelerating) 이상이어야 해요.
+            //    회복 쿨타임 중이어도 스태미나만 충분하면 가속할 수 있어요. (쿨타임은 회복만 막아요)
             bool hasEnoughStamina = wasAccelerating
                 ? stamina > 0f
                 : stamina >= settings.staminaToStartAccelerating;
@@ -78,6 +84,7 @@ namespace Joustice.Prototype
             {
                 // 3) 가속 중: 스태미나가 줄어요. 0이 되면 지쳐요.
                 stamina -= settings.staminaDrain * dt;
+                regenDelayLeft = settings.regenDelay; // 가속을 멈추면 쿨타임을 처음부터 세요.
                 regenTime = 0f; // 가속을 멈추면 회복은 처음(느린 속도)부터 다시 시작해요.
 
                 if (stamina <= 0f)
@@ -86,9 +93,14 @@ namespace Joustice.Prototype
                     exhaustedTimeLeft = settings.exhaustedDuration;
                 }
             }
+            else if (regenDelayLeft > 0f)
+            {
+                // 4) 가속을 멈춘 직후: 쿨타임이 다 갈 때까지 회복이 안 돼요.
+                regenDelayLeft -= dt;
+            }
             else
             {
-                // 4) 가속 안 함: 회복해요. 회복을 시작한 뒤 시간이 지날수록 시작 값 → 최대 값으로 빨라져요.
+                // 5) 쿨타임이 끝남: 회복해요. 회복을 시작한 뒤 시간이 지날수록 시작 값 → 최대 값으로 빨라져요.
                 float rampRatio = Mathf.InverseLerp(0f, settings.regenRampTime, regenTime); // 회복이 얼마나 빨라졌는지 (0~1)
                 float regenRate = Mathf.Lerp(settings.regenStartRate, settings.regenMaxRate, rampRatio); // 이번 틱의 회복 속도 (1초당)
                 stamina = Mathf.Min(stamina + regenRate * dt, settings.maxStamina);

@@ -52,5 +52,8 @@ namespace Joustice.Prototype
 
         [Tooltip("회복 속도가 시작 값에서 최대 값까지 빨라지는 데 걸리는 시간 (초)")]
         [Min(0.01f)] public float regenRampTime = 1f;
+
+        [Tooltip("가속을 멈춘 뒤 회복이 시작되기까지 기다리는 시간 (초). 이보다 짧게 떼면 전혀 안 차요. 지쳤을 때는 지친 시간이 끝난 뒤부터 세요.")]
+        [Min(0f)] public float regenDelay = 1f;
     }
 }

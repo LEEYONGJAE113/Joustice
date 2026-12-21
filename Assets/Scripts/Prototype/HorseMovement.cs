@@ -89,7 +89,7 @@ namespace Joustice.Prototype
 
             // 가속하고 싶은지: 방향키와 스페이스를 같이 눌러야 해요. (스페이스만 누르면 가속 안 함)
             bool wantsToAccelerate = input.IsAccelerateHeld && targetDirection != Vector3.zero;
-            // 스태미나에게 이번 틱에 실제로 가속해도 되는지 물어봐요. (한 틱에 한 번만. 가속 안 하는 틱에는 회복돼요)
+            // 스태미나에게 이번 틱에 실제로 가속해도 되는지 물어봐요. (한 틱에 한 번만. 가속 안 하는 틱에는 쿨타임 뒤 회복돼요)
             bool isAccelerating = stamina.Tick(wantsToAccelerate, dt);
 
             // body.rotation: 물리의 진짜 방향. (Interpolate 때문에 transform.rotation은 화면용 보정값이에요)
