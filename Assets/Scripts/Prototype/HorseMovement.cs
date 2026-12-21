@@ -34,6 +34,12 @@ namespace Joustice.Prototype
         /// <summary>지금 속도 (m/s). 바깥에서는 읽기만 할 수 있어요.</summary>
         public float CurrentSpeed => currentSpeed;
 
+        /// <summary>지금 속도가 걷기~최대 속도 중 어디쯤인지 (0 = 걷기 속도 이하, 1 = 최대 속도). 바깥에서는 읽기만 할 수 있어요. (카메라 줌에 써요)</summary>
+        public float SpeedRatio => Mathf.InverseLerp(settings.walkSpeed, settings.maxSpeed, currentSpeed);
+
+        /// <summary>지금 공격 가능 속도 이상인지 (적에게 피해를 줄 수 있는 속도). 바깥에서는 읽기만 할 수 있어요. (카메라 줌에 써요)</summary>
+        public bool IsAtAttackSpeed => currentSpeed >= settings.attackSpeed;
+
         void Awake()
         {
             body = GetComponent<Rigidbody>();

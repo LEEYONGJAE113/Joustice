@@ -31,6 +31,9 @@ namespace Joustice.Prototype
         [Tooltip("최대 속도일 때 1초에 최대 몇 도까지 돌 수 있는지 (°/초). 작을수록 크게 돌아요.")]
         [Min(0f)] public float fastTurnSpeed = 60f;
 
+        [Tooltip("공격 가능 속도 (m/s). 이 속도 이상일 때만 적에게 피해를 줄 수 있어요. 카메라도 이 속도부터 한 단계 더 멀어져요.")]
+        [Min(0f)] public float attackSpeed = 9f;
+
         [Header("스태미나")]
         [Tooltip("스태미나 최대치")]
         [Min(1f)] public float maxStamina = 100f;
