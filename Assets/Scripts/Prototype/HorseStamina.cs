@@ -45,6 +45,17 @@ namespace Joustice.Prototype
         /// 가속하고 싶은지(방향키 + 스페이스)를 받아서, 이번 틱에 실제로 가속해도 되는지 돌려줘요.
         /// 한 틱에 한 번만 불러야 해요.
         /// </summary>
+        /// <returns>
+        /// true = 이번 틱에 가속해요. 아래 셋을 모두 만족할 때예요. 이때 스태미나가 줄어요.
+        ///   - 지친 상태가 아님
+        ///   - 방향키와 스페이스를 같이 누름 (wantsToAccelerate)
+        ///   - 스태미나가 충분함 (계속 달리는 중이면 0보다 많으면 되고, 새로 시작하면 staminaToStartAccelerating 이상)
+        /// false = 이번 틱에 가속 안 해요. 아래 셋 중 하나예요.
+        ///   - 지친 상태 (이때는 회복도 안 돼요)
+        ///   - 가속을 원하지 않음 (스페이스나 방향키를 안 누름)
+        ///   - 스태미나 부족 (새로 시작하려는데 staminaToStartAccelerating 미만)
+        ///   지친 상태만 아니면, false일 때 스태미나가 회복돼요.
+        /// </returns>
         public bool Tick(bool wantsToAccelerate, float dt)
         {
             // 1) 지친 상태: 시간이 다 갈 때까지 가속도 회복도 안 돼요.
