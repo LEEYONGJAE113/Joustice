@@ -88,15 +88,16 @@ namespace Joustice.Prototype
 
             float dt = Time.fixedDeltaTime; // 한 틱의 시간(초)
 
-            // 지금 속도가 걷기~최대 속도 중 어디쯤인지 (0 = 걷기 속도 이하, 1 = 최대 속도). 감속과 회전에 같이 써요.
+            // 지금 속도가 걷기~최대 속도 중 어디쯤인지 (0 = 걷기 속도 이하, 1 = 최대 속도). 감속, 피로도, 회전에 같이 써요.
             float speedRatio = Mathf.InverseLerp(settings.walkSpeed, settings.maxSpeed, currentSpeed);
             // 감속: 걷기 속도 이하에서 가장 세고(slowDeceleration), 빠를수록 약해요(fastDeceleration). 그 사이는 속도에 비례해요.
             float deceleration = Mathf.Lerp(settings.slowDeceleration, settings.fastDeceleration, speedRatio);
 
             // 가속하고 싶은지: 방향키와 스페이스를 같이 눌러야 해요. (스페이스만 누르면 가속 안 함)
             bool wantsToAccelerate = input.IsAccelerateHeld && targetDirection != Vector3.zero;
-            // 스태미나에게 이번 틱에 실제로 가속해도 되는지 물어봐요. (한 틱에 한 번만. 가속 안 하는 틱에는 쿨타임 뒤 회복돼요)
-            bool isAccelerating = stamina.Tick(wantsToAccelerate, dt);
+            // 스태미나에게 이번 틱에 실제로 가속해도 되는지 물어봐요. (한 틱에 한 번만. 가속 안 하는 틱에는 회복돼요)
+            // speedRatio도 같이 넘겨요. 빠를수록 피로도가 빨리 차고, 가득 차면 과열돼서 가속이 안 돼요.
+            bool isAccelerating = stamina.Tick(wantsToAccelerate, speedRatio, dt);
 
             // body.rotation: 물리의 진짜 방향. (Interpolate 때문에 transform.rotation은 화면용 보정값이에요)
             // 방향키를 안 누르면 이 방향 그대로 가요.
@@ -126,7 +127,7 @@ namespace Joustice.Prototype
                     // 방향키 + 스페이스 (스태미나 충분): 최대 속도까지 점점 빨라져요.
                     currentSpeed = Mathf.MoveTowards(currentSpeed, settings.maxSpeed, settings.acceleration * dt);
                 else
-                    // 방향키만 (또는 스태미나 부족·지침): 걷기보다 빠르면 걷기 속도까지 서서히 느려져요.
+                    // 방향키만 (또는 스태미나 부족·지침·과열): 걷기보다 빠르면 걷기 속도까지 서서히 느려져요.
                     currentSpeed = Mathf.MoveTowards(currentSpeed, settings.walkSpeed, deceleration * dt);
             }
 

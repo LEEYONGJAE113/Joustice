@@ -19,6 +19,7 @@ MonoBehaviour:
   fastDeceleration: 0.8
   slowTurnSpeed: 540
   fastTurnSpeed: 60
+  attackSpeed: 9
   maxStamina: 100
   staminaDrain: 20
   staminaToStartAccelerating: 20
@@ -26,4 +27,6 @@ MonoBehaviour:
   regenStartRate: 20
   regenMaxRate: 80
   regenRampTime: 1
-  regenDelay: 1
+  tiredFillTime: 6
+  tiredRecoverTime: 1
+  overheatStaminaDrain: 30

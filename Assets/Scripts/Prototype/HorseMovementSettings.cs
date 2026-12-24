@@ -56,7 +56,14 @@ namespace Joustice.Prototype
         [Tooltip("회복 속도가 시작 값에서 최대 값까지 빨라지는 데 걸리는 시간 (초)")]
         [Min(0.01f)] public float regenRampTime = 1f;
 
-        [Tooltip("가속을 멈춘 뒤 회복이 시작되기까지 기다리는 시간 (초). 이보다 짧게 떼면 전혀 안 차요. 지쳤을 때는 지친 시간이 끝난 뒤부터 세요.")]
-        [Min(0f)] public float regenDelay = 1f;
+        [Header("과열")]
+        [Tooltip("최대 속도로 계속 달릴 때 피로도가 0에서 가득 차기까지 걸리는 시간 (초). 가득 차면 과열돼요. 느릴수록 천천히 차고, 걷기 속도 이하에서는 안 차요.")]
+        [Min(0.01f)] public float tiredFillTime = 6f;
+
+        [Tooltip("걷기 속도 이하일 때 가득 찬 피로도가 0까지 풀리는 시간 (초). 과열은 피로도가 0이 되어야 끝나요.")]
+        [Min(0.01f)] public float tiredRecoverTime = 1f;
+
+        [Tooltip("과열된 동안 1초에 줄어드는 스태미나. 0이 되면 과열이 끝날 때까지 0에 머물러요.")]
+        [Min(0f)] public float overheatStaminaDrain = 30f;
     }
 }
